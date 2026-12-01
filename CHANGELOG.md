@@ -7,6 +7,16 @@ newest heading are always the same number — `scripts/check-release.mjs` enforc
 
 ## [Unreleased]
 
+## [1.17.7] - 2026-12-01
+
+### Changed
+- **CLI 1.14.0: `frijoles keys create --expires never|7|30|90`.** A flag_read key can be minted to never expire (it reads
+  one environment and is revocable at any time; an expired read key fails silently, the site serves its saved snapshot
+  and stops seeing changes). flag_sync keys take 7, 30 or 90; ingest keys have no expiry. Without `--expires` the
+  default is still 30 days. The skills now quote `@golden-frijoles/cli@1.14.0`.
+- **`frijoles flags kill` releases a feature from its experiment** (server side, #470): the experiment's metadata goes
+  with its split, so a new test can start on the feature.
+
 ## [1.17.6] - 2026-11-18
 
 ### Fixed
