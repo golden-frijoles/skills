@@ -20,6 +20,7 @@ import {
   storyIdsIn,
   storyIdsInWithContinuations,
   namesSlug,
+  shortDay,
   RULE,
   storyWords,
 } from './build-state.mjs';
@@ -654,14 +655,16 @@ test('build-view-one-story D7: a shipped epic reads shipped on its close-out bra
     const s = resolveBuildState({ board: false, root: f.root, offline: true, gh: noGh });
     const day = f.git('log', '-1', '--format=%cs');
     assert.equal(s.shipped_on, day, 'the commit that wrote status: shipped');
-    const lines = renderLines(s, new Date(`${day}T12:00:00Z`));
+    const now = new Date(`${day}T12:00:00Z`);
+    const lines = renderLines(s, now);
     assert.match(lines[0], /^\S+ ✓ Epic: Arranged-only delivery · ▲ risk HIGH/);
     assert.ok(lines.includes('  ∑ Stories  ▰│▰▰  3 of 3 done in the epic'), 'never "1 of 3" on a branch whose stories are on main');
     assert.ok(lines.includes('  ◆ Status   Refining ─ Ready ─ Building ─ QA ─ ◉ Shipped'));
-    const due = new Date(Date.parse(`${day}T00:00:00Z`) + 30 * 86_400_000);
-    const short = (d) => `${d.getUTCDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]}`;
-    const shippedDay = new Date(`${day}T00:00:00Z`);
-    assert.ok(lines.includes(`  ▸ Now      shipped ${short(shippedDay)} · verdict due ${short(due)}`), lines.join('\n'));
+    const dueDay = new Date(Date.parse(`${day}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
+    assert.ok(
+      lines.includes(`  ▸ Now      shipped ${shortDay(day, now)} · verdict due ${shortDay(dueDay, now)}`),
+      lines.join('\n')
+    );
     assert.ok(!lines.some((l) => l.startsWith('  ⚑')), 'a close-out branch carries no story commit: nothing disagrees');
     writeFileSync(readme, EPIC_README('Shipped').replace('status: in-progress', 'status: shipped'));
     f.git('commit', '-qam', 'docs: drop the target');
