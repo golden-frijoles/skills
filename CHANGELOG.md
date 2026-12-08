@@ -7,6 +7,25 @@ newest heading are always the same number — `scripts/check-release.mjs` enforc
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-08
+
+### Added
+- **Artifacts in one place (artifacts-in-the-kit).** `frijoles-kit artifact new <kind> "<title>"` starts an artifact
+  (a report, prototype, mockup, deck, one-pager, sketch, creative, brand piece, release evidence or kickoff) from one of
+  ten phone-first templates, with a `gf-artifact/1` card. `artifact check` holds it to the rules (card, ≤ 2 MB of text,
+  ≤ 15 MB of media with inline base64 counted as media, phone viewport, no key-shaped strings, no `.env`, no
+  `node_modules`, supersede lineage). `artifact publish` checks it, renders it at 390 px and takes a 480 px thumbnail
+  with a local Chrome if there is one (a warning when there isn't), marks the versions it replaces as superseded, and in a
+  hub pulls, commits only its own paths and pushes. `artifact rule` prints the line for a project's agent doc.
+- `artifacts.hub` (asked once): the path to a private artifacts repo shared by every project, or `artifacts` for a folder
+  in the repo (private ones under a gitignored `artifacts/_private/`). `artifacts.project` names the project's folder.
+- `frijoles-kit artifacts-adopt <repo> --project <id>`: brings a repo's scattered artifacts into the hub (dry run by
+  default; copies only; `-vN` files become one lineage; `--exclude`, `--only`, `--bundle dir=entry`).
+- The strategy coach's one-pagers publish themselves to the hub when `artifacts.hub` is set (one lineage per sheet; an
+  unchanged sheet writes nothing). `sketch-render --artifact` publishes refine's sketches, tagged with their epic.
+- The template's AGENTS.md ships the rule: artifacts live in one place, never loose in the repo. `setup` routes "make me
+  a mockup / report / deck" to `artifact new`.
+
 ## [1.17.7] - 2026-12-01
 
 ### Changed

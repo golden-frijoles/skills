@@ -1,0 +1,194 @@
+<!doctype html>
+<!-- artifact template: creative (Golden Frijoles rule: artifacts in one place). From: 1×1 and 9×16 ad tiles.
+     Fill it out and adapt it; keep it self-contained (no network), phone-first (no horizontal scroll at 390 px),
+     and light/dark. Publish with: frijoles-kit artifact publish {{ID}} -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="{{SUMMARY}}" />
+    <title>{{TITLE}}</title>
+    <style>
+      :root {
+        --bg: #f6f4ef;
+        --surface: #fff;
+        --ink: #1a1916;
+        --ink2: #4a463f;
+        --muted: #857f74;
+        --line: #e2ddd2;
+        --soft: #eeeae1;
+        --accent: #c2410c;
+        --accent-soft: #fde7dc;
+        --good: #15803d;
+        --warn: #a16207;
+        --bad: #b91c1c;
+        --r: 14px;
+        --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121110;
+          --surface: #1c1b19;
+          --ink: #f1ede4;
+          --ink2: #c8c2b6;
+          --muted: #8d877c;
+          --line: #2f2d29;
+          --soft: #252320;
+          --accent: #fb923c;
+          --accent-soft: #3a2216;
+          --good: #4ade80;
+          --warn: #facc15;
+          --bad: #f87171;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 28px 16px 56px;
+      }
+      h1 {
+        font-size: clamp(28px, 6vw, 42px);
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: clamp(20px, 4vw, 26px);
+        margin: 32px 0 10px;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 18px 0 6px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 68ch;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 13px;
+      }
+      .eyebrow {
+        font: 600 12px/1 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 10px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 16px;
+        min-width: 0;
+        overflow-wrap: break-word;
+      }
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      }
+      .pill {
+        display: inline-block;
+        font-size: 12px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--ink2);
+      }
+      .pill.acc {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+        background: var(--soft);
+        padding: 1px 5px;
+        border-radius: 5px;
+        overflow-wrap: anywhere;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .scroll {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        background: var(--surface);
+      }
+      img,
+      video {
+        max-width: 100%;
+        height: auto;
+      }
+      .tile {
+        aspect-ratio: 1/1;
+        max-width: 540px;
+        border-radius: 18px;
+        background: var(--accent);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 28px;
+      }
+      .tile.story {
+        aspect-ratio: 9/16;
+        max-width: 360px;
+      }
+      .tile b {
+        font-size: clamp(24px, 6vw, 40px);
+        line-height: 1.1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="eyebrow">Creative · {{DATE}}</div>
+      <h1>{{TITLE}}</h1>
+      <p class="muted">
+        {{SUMMARY}} Export each tile at its size; record the campaign and its outcome where your team tracks
+        them.
+      </p>
+      <div class="grid">
+        <div class="tile"><b>The hook, in five words</b><span>1:1 · feed</span></div>
+        <div class="tile story"><b>The hook, in five words</b><span>9:16 · stories</span></div>
+      </div>
+    </div>
+    <script>
+      /* optional interactivity goes here; never fetch from the network */
+    </script>
+  </body>
+</html>

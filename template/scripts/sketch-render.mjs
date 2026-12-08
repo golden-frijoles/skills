@@ -19,6 +19,9 @@ import { tmpdir } from 'node:os';
 import { basename, extname, join } from 'node:path';
 import { parseSurface, parseSurfaces, SurfaceError } from './lib/surface.mjs';
 import { isMain } from './lib/is-main.mjs';
+import { projectRoot } from './lib/project-root.mjs';
+import { resolveHub } from './lib/artifact-hub.mjs';
+import { publishGenerated } from './artifact.mjs';
 
 // Above this a count stops being a shape and becomes noise; the true number is printed beside the boxes.
 const MAX_BOXES = 12;
@@ -126,15 +129,18 @@ ${sections}
 `;
 }
 
-const USAGE = 'usage: node scripts/sketch-render.mjs <file.md|file.surface> [--out <file.html>]';
+const USAGE = 'usage: node scripts/sketch-render.mjs <file.md|file.surface> [--out <file.html> | --artifact]';
 
-export function main(argv) {
+export function main(argv, deps = {}) {
   const args = [...argv];
   let out = null;
   let file = null;
+  let artifact = false;
   while (args.length > 0) {
     const arg = args.shift();
-    if (arg === '--out') {
+    if (arg === '--artifact') {
+      artifact = true;
+    } else if (arg === '--out') {
       out = args.shift() ?? null;
       if (out === null) return { code: 2, stderr: USAGE };
     } else if (arg.startsWith('-') || file !== null) {
@@ -156,8 +162,23 @@ export function main(argv) {
   if (surfaces.length === 0) return { code: 1, stderr: `${file}: no \`surface\` block to draw` };
 
   const name = basename(file, extname(file));
+  const html = renderSketch(surfaces, { title: `Sketch — ${name}` });
+  if (artifact) {
+    // artifacts-in-the-kit S2.2: publish the sketch to the artifacts hub, tagged with its epic (the seed's slug).
+    const root = deps.root ?? projectRoot();
+    const hub = resolveHub({ root, env: deps.env ?? process.env });
+    if (!hub) return { code: 7, stderr: 'sketch-render --artifact: set where artifacts go first: frijoles-kit config set artifacts.hub <path>' };
+    const log = [];
+    const r = publishGenerated(
+      { hub, kind: 'sketch', title: `Sketch: ${name}`, lineage: `sketch:${name}`, files: { 'index.html': html }, entry: 'index.html',
+        summary: `Grey sketch of ${name}, drawn from its seed's surface blocks.`, epic: name },
+      { root, out: { log: (t) => log.push(t), err: (t) => log.push(t) }, ...deps }
+    );
+    const where = r.unchanged ? `unchanged: ${r.id}` : r.id;
+    return r.code === 0 ? { code: 0, stdout: `${where}\n${log.join('').trim()}` } : { code: r.code, stderr: log.join('') };
+  }
   const target = out ?? join(tmpdir(), `sketch-${name}.html`);
-  writeFileSync(target, renderSketch(surfaces, { title: `Sketch — ${name}` }));
+  writeFileSync(target, html);
   return { code: 0, stdout: target };
 }
 

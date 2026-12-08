@@ -3,6 +3,8 @@
 //
 //   node scripts/one-pagers.mjs                 render into Roadmap/00-strategy/one-pagers/ (.html and .md each)
 //   node scripts/one-pagers.mjs --out <dir>     …somewhere else
+//   With `artifacts.hub` set and no --out, each sheet is PUBLISHED to the artifacts hub instead (artifacts-in-the-kit
+//   S2.1): one `one-pager` artifact per sheet, superseding the last render; an unchanged sheet writes nothing.
 //
 // The sheets: a business model canvas, a value proposition sheet and a persona poster. The Strategy gate's Approve
 // renders them, each coach renders them after its last write, and this command renders them on demand.
@@ -32,6 +34,8 @@ import { join, resolve } from 'node:path';
 import { projectRoot } from './lib/project-root.mjs';
 import { ONE_PAGERS_DIR, STRATEGY_DIR, parseFrontmatter, section } from './lib/strategy-files.mjs';
 import { isMain } from './lib/is-main.mjs';
+import { assertHubReady, resolveHub } from './lib/artifact-hub.mjs';
+import { publishGenerated } from './artifact.mjs';
 
 /** The persona block's fields, in the order the narrative template lists them under `### Persona`. */
 export const PERSONA_FIELDS = [
@@ -425,8 +429,36 @@ function readOrNull(path) {
   }
 }
 
-function main(argv) {
-  const root = projectRoot();
+export const SHEET_TITLES = { 'business-model-canvas': 'Business model canvas', 'value-proposition-sheet': 'Value proposition sheet', 'persona-poster': 'Persona poster' };
+
+/** S2.1 — each sheet becomes (or supersedes) a one-pager artifact in the hub. Returns an exit code. */
+export function publishSheets(s, { root, hub, deps = {} }) {
+  const out = deps.out ?? { log: (t) => process.stdout.write(t), err: (t) => process.stderr.write(t) };
+  const lines = [];
+  let code = 0;
+  try {
+    assertHubReady(hub); // once, before anything is written (else every sheet would say it)
+  } catch (e) {
+    out.err(`✗ ${e.message}\n`);
+    return 1;
+  }
+  for (const [name, render] of Object.entries(SHEETS)) {
+    const { html, md } = render(s);
+    const title = SHEET_TITLES[name] ?? name;
+    const r = publishGenerated(
+      { hub, kind: 'one-pager', title, lineage: `one-pager:${name}`, files: { 'index.html': html, [`${name}.md`]: md }, entry: 'index.html',
+        summary: `${title}, rendered from Roadmap/00-strategy by the strategy coach.`, tags: ['strategy'], private: true },
+      { root, out: { log: () => {}, err: out.err }, ...deps }
+    );
+    if (r.code !== 0) code = r.code;
+    lines.push(r.unchanged ? `${name}: unchanged` : `${name}: ${r.code === 0 ? 'published' : 'FAILED'} ${r.id ?? ''}`.trim());
+  }
+  out.log(`one-pagers → ${hub.mode === 'hub' ? `${hub.dir}/${hub.project}` : `${hub.dir}/_private`}:\n  ${lines.join('\n  ')}\n`);
+  return code;
+}
+
+export function main(argv, deps = {}) {
+  const root = deps.root ?? projectRoot();
   const i = argv.indexOf('--out');
   if (i !== -1 && !argv[i + 1]) {
     process.stderr.write('usage: one-pagers.mjs [--out <dir>]\n');
@@ -442,6 +474,8 @@ function main(argv) {
     return 0;
   }
   const s = readStrategy({ narrative, northStar: file('north-star'), risk: file('risk-validation') });
+  const hub = i === -1 ? resolveHub({ root, env: deps.env ?? process.env }) : null;
+  if (hub) return publishSheets(s, { root, hub, deps });
   try {
     mkdirSync(out, { recursive: true });
     const written = [];

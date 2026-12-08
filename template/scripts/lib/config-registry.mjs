@@ -6,7 +6,7 @@
 //
 //   key       dotted, `<section>.<name>`: the path in golden-frijoles.config.json
 //   module    the product module doctor groups it under (Plan · Build · Ship · Measure · Spend · Operate)
-//   askWhen   'setup' | 'first-refine' | 'first-pr' | 'first-smoke' | 'first-report' | 'first-prune'
+//   askWhen   'setup' | 'first-refine' | 'first-pr' | 'first-smoke' | 'first-report' | 'first-prune' | 'first-artifact'
 //             | 'first-high-risk-refine' | 'never-yet' (declared so the schema is ready; nothing reads it this wave)
 //   default   what a skipped question means. `null` = "unanswered", which a rail must treat as its safest choice
 //   question  the plain words an agent asks, once
@@ -149,6 +149,22 @@ export const REGISTRY = Object.freeze([
     askWhen: 'first-report',
     default: null,
     question: 'Where should standups and recaps go: Telegram (the scheduled reports post there), or print to the terminal? Slack works for test and ad-hoc messages only, not the scheduled reports. Secrets stay in .env.local.',
+  },
+  // ── Artifacts (artifacts-in-the-kit D3): where everything an agent makes for a person to look at goes (rule #7) ──
+  {
+    key: 'artifacts.hub',
+    module: 'Build',
+    askWhen: 'first-artifact',
+    default: null,
+    question:
+      'Where should artifacts (mockups, reports, decks) go? The path to the clone of a private artifacts repo (recommended, e.g. ~/code/artifacts), or "artifacts" for a folder in this repo.',
+  },
+  {
+    key: 'artifacts.project',
+    module: 'Build',
+    askWhen: 'never-yet', // defaults to the repo folder's name; set it only when the hub uses another id
+    default: null,
+    question: "Which folder name does this project use in the artifacts hub? (Blank = this repo's folder name.)",
   },
   {
     key: 'routines',

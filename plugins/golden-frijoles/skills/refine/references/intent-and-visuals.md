@@ -90,8 +90,12 @@ count or a pixel. There is no `when:`: an empty or error screen is its own block
 **Render every surface block and publish the page for review:**
 
 ```
-node scripts/sketch-render.mjs Roadmap/00-ideas/seeds/<slug>.md --out <scratch>/<slug>-sketch.html
+node scripts/sketch-render.mjs Roadmap/00-ideas/seeds/<slug>.md --artifact      # with artifacts.hub set
+node scripts/sketch-render.mjs Roadmap/00-ideas/seeds/<slug>.md --out <scratch>/<slug>-sketch.html   # otherwise
 ```
+
+With `--artifact` the sketch is published to the artifacts hub as a `sketch` tagged with the seed's slug as its epic
+(an unchanged re-render is a no-op); link that artifact in the seed.
 
 It draws a grey wireframe, one section per state, and fails with the line number and the known kinds on a line it
 cannot read. Publish that HTML (an Artifact, or wherever the product owner reviews) and link it in the seed: the

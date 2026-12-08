@@ -1,6 +1,20 @@
 # >>> golden-frijoles rails (written by frijoles-kit init; edit outside this block) >>>
 scripts/agy-doctor.mjs
 scripts/agy-doctor.test.mjs
+scripts/artifact-templates/brand.html
+scripts/artifact-templates/creative.html
+scripts/artifact-templates/deck.html
+scripts/artifact-templates/kickoff.html
+scripts/artifact-templates/mockup.html
+scripts/artifact-templates/one-pager.html
+scripts/artifact-templates/prototype.html
+scripts/artifact-templates/release.html
+scripts/artifact-templates/report.html
+scripts/artifact-templates/sketch.html
+scripts/artifact.mjs
+scripts/artifact.test.mjs
+scripts/artifacts-adopt.mjs
+scripts/artifacts-adopt.test.mjs
 scripts/babysit-pr.mjs
 scripts/babysit-pr.test.mjs
 scripts/bets-grounded.mjs
@@ -57,7 +71,13 @@ scripts/jev-eval.mjs
 scripts/jev-eval.test.mjs
 scripts/jev-report.mjs
 scripts/jev-report.test.mjs
+scripts/lib/artifact-card.mjs
+scripts/lib/artifact-card.test.mjs
+scripts/lib/artifact-check.mjs
+scripts/lib/artifact-check.test.mjs
+scripts/lib/artifact-hub.mjs
 scripts/lib/board-text.mjs
+scripts/lib/chrome.mjs
 scripts/lib/codex-fallback-pairing.test.mjs
 scripts/lib/config-registry.mjs
 scripts/lib/config.d.mts

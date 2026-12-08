@@ -320,3 +320,52 @@ test('the narrative template itself renders nothing but "Not written yet": no pl
     assert.doesNotMatch(md, /true today \| aspirational|\| aspirational/, `${r.name}: a label hint leaked`);
   }
 });
+
+test('with artifacts.hub set (S2.1), each sheet is published as a one-pager artifact (in-repo: under the gitignored _private/); an unchanged re-render writes nothing', () => {
+  const root = mkdtempSync(join(tmpdir(), 'one-pagers-hub-'));
+  const env = { ...process.env, GF_PROJECT_ROOT: root, GF_ARTIFACTS_HUB: 'artifacts', GF_ARTIFACTS_PROJECT: 'cafe', CHROME_PATH: '/nonexistent' };
+  try {
+    const dir = join(root, 'Roadmap', '00-strategy');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'pmf-narrative.md'), NARRATIVE());
+    writeFileSync(join(dir, 'north-star.md'), NORTH_STAR);
+    const first = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env });
+    assert.equal(first.status, 0, first.stderr + first.stdout);
+    // Strategy sheets are private (verifier, #477): in-repo they never land in the tracked artifacts/ folder.
+    assert.deepEqual(readdirSync(join(root, 'artifacts')).filter((d) => !d.startsWith('.')), ['_private']);
+    assert.match(readFileSync(join(root, '.gitignore'), 'utf8'), /^artifacts\/_private\/$/m);
+    const priv = join(root, 'artifacts', '_private');
+    const arts = readdirSync(priv).filter((d) => !d.startsWith('.'));
+    assert.equal(arts.length, 3, arts.join(','));
+    const card = JSON.parse(readFileSync(join(priv, arts[0], 'artifact.json'), 'utf8'));
+    assert.equal(card.kind, 'one-pager');
+    assert.equal(card.status, 'current');
+    assert.match(card.lineage, /^one-pager:/);
+    const again = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env });
+    assert.equal(again.status, 0, again.stderr);
+    assert.equal(readdirSync(priv).filter((d) => !d.startsWith('.')).length, 3);
+    assert.match(again.stdout, /unchanged[\s\S]*unchanged[\s\S]*unchanged/);
+    assert.ok(!readdirSync(dir).includes('one-pagers'), 'nothing written into Roadmap/ in hub mode');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a configured hub that is not a git clone here fails before anything is written (verifier, #477)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'one-pagers-nohub-'));
+  const ghost = join(root, 'not-cloned-hub');
+  const env = { ...process.env, GF_PROJECT_ROOT: root, GF_ARTIFACTS_HUB: ghost, GF_ARTIFACTS_PROJECT: 'cafe', CHROME_PATH: '/nonexistent' };
+  try {
+    const dir = join(root, 'Roadmap', '00-strategy');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'pmf-narrative.md'), NARRATIVE());
+    writeFileSync(join(dir, 'north-star.md'), NORTH_STAR);
+    const r = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /not a git clone on this machine/);
+    assert.equal((r.stderr.match(/not a git clone/g) ?? []).length, 1, 'said once, not once per sheet');
+    assert.ok(!existsSync(ghost), 'no folder was created for a hub that is not there');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

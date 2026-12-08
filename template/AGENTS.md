@@ -102,6 +102,17 @@ background-snapshot design consumes them at refresh rate, not per request.
 > above it: **unlimited flags and environments on the free tier.** If you need a price to quote,
 > read the pricing page, never this table.
 
+### Artifacts live in one place. Never leave one loose in the repo.
+
+**This rule ships with the template too.** Anything an agent makes for a person to look at (a report, prototype,
+mockup, deck, one-pager, sketch, creative, brand piece, release evidence or kickoff) goes where `artifacts.hub` says:
+a private artifacts repo shared by every project (recommended), or `artifacts/` in this repo. Make one with
+`frijoles-kit artifact new <kind> "<title>"`, fill it, then `frijoles-kit artifact publish <id>`: it checks the card,
+the budgets and the phone width, marks the version it replaces as superseded and (in a hub) pushes it. Never into
+`references/`, `docs/`, `campaign/` or the repo root, and never `-v2` in a name: a new version is a new folder that
+supersedes the old one. No secrets, no env values, no customers' personal data in an artifact. The strategy coach's
+one-pagers and refine's sketches (`sketch-render --artifact`) publish there by themselves.
+
 <!-- TEMPLATE FILL-IN — rules 2 and up are yours. This is the load-bearing section of this file:
      write 2-4 more non-negotiable architectural rules for THIS project — the things that must never
      be worked around, no matter how convenient a shortcut looks in the moment. Keep rule 1 above.

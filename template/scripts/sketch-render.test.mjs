@@ -99,7 +99,9 @@ test('imports only node:* and the parser — never the design system (D4)', () =
   for (const specifier of specifiers) {
     assert.ok(
       // lib/is-main.mjs is the zero-dep entry check every rail uses (template-scripts-consumer-gates D4).
-      specifier.startsWith('node:') || specifier === './lib/surface.mjs' || specifier === './lib/is-main.mjs',
+      // artifacts-in-the-kit D8: `--artifact` publishes through the artifact seams (zero-dep; still no design system).
+      specifier.startsWith('node:') || specifier === './lib/surface.mjs' || specifier === './lib/is-main.mjs' ||
+        ['./lib/project-root.mjs', './lib/artifact-hub.mjs', './artifact.mjs'].includes(specifier),
       `sketch-render.mjs imports ${specifier}`
     );
   }
@@ -149,4 +151,22 @@ test('CLI: no surface block is a failure, and so is a bad argument', () => {
   assert.equal(run([], dir).code, 2);
   assert.equal(run(['plain.md', '--wat'], dir).code, 2);
   assert.equal(run(['plain.md', '--out'], dir).code, 2);
+});
+
+test('--artifact publishes the sketch to the artifacts hub with its epic, and an unchanged re-render is a no-op (S2.2)', async () => {
+  const { main } = await import('./sketch-render.mjs');
+  const { readdirSync } = await import('node:fs');
+  const root = mkdtempSync(join(tmpdir(), 'sketch-artifact-'));
+  writeFileSync(join(root, 'checkout-v2.md'), '# Seed\n\n```surface\nstate: cart-empty\nroute: /cart\n- empty "Nothing in your cart"\n```\n');
+  const env = { GF_ARTIFACTS_HUB: 'artifacts', GF_ARTIFACTS_PROJECT: 'shop', CHROME_PATH: '/nonexistent' };
+  const first = main([join(root, 'checkout-v2.md'), '--artifact'], { root, env });
+  assert.equal(first.code, 0, first.stderr);
+  const [id] = readdirSync(join(root, 'artifacts')).filter((d) => !d.startsWith('.'));
+  const card = JSON.parse(readFileSync(join(root, 'artifacts', id, 'artifact.json'), 'utf8'));
+  assert.equal(card.kind, 'sketch');
+  assert.equal(card.epic, 'checkout-v2');
+  assert.equal(card.status, 'current');
+  const again = main([join(root, 'checkout-v2.md'), '--artifact'], { root, env });
+  assert.match(again.stdout, /^unchanged: /);
+  assert.equal(readdirSync(join(root, 'artifacts')).filter((d) => !d.startsWith('.')).length, 1);
 });

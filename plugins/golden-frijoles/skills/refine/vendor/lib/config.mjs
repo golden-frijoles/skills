@@ -46,6 +46,7 @@ export const SECTIONS = Object.freeze([
   'intent',
   'lint',
   'measure', // one-bet-wired D6: refine's Measure step (measure.signIn)
+  'artifacts', // artifacts-in-the-kit D3: artifacts.hub, artifacts.project
 ]);
 
 /**
