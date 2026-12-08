@@ -7,6 +7,19 @@ newest heading are always the same number — `scripts/check-release.mjs` enforc
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-08
+
+### Added
+- **The project card (project-card).** `frijoles-kit card init` writes `project.json` (schema `gf-project/1`): the
+  project's Tally id, name, public and admin URLs, repos, contacts, VM tenant and where its env lives (names of files and
+  platforms, never values), generated from the git remote, Tally's `sites.json` and oracle-edge's `TENANTS.md` when they
+  sit beside the repo. Admin URLs and contacts go in a gitignored `project.private.json` (required when the repo is
+  public). `card check` validates it (and refuses key-shaped strings); `card publish` merges both halves into the
+  artifacts hub as `<id>/project.json`, where Tally reads it.
+
+### Changed
+- `artifact check` accepts a project's `project.json` beside its artifacts in the hub.
+
 ## [1.19.0] - 2026-12-08
 
 ### Added

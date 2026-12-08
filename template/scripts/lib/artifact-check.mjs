@@ -158,7 +158,9 @@ export function checkProject(dir, project, { archiveDir = null, label = project 
     const p = join(dir, name);
     const rel = `${label}/${name}`;
     if (!statSync(p).isDirectory()) {
-      if (name !== 'README.md') add(rel, { level: 'error', msg: 'loose file; every artifact is a folder' });
+      // README.md, and project.json: the project's card (project-card epic), published by `frijoles-kit card publish`.
+      if (name !== 'README.md' && name !== 'project.json')
+        add(rel, { level: 'error', msg: 'loose file; every artifact is a folder' });
       continue;
     }
     if (name === '_private') {

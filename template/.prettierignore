@@ -25,6 +25,8 @@ scripts/build-order.mjs
 scripts/build-order.test.mjs
 scripts/build-state.mjs
 scripts/build-state.test.mjs
+scripts/card.mjs
+scripts/card.test.mjs
 scripts/cold-read.mjs
 scripts/cold-read.test.mjs
 scripts/config.mjs
@@ -122,6 +124,7 @@ scripts/lib/pmo-window-log.mjs
 scripts/lib/pmo-window-log.test.mjs
 scripts/lib/pod-metrics.mjs
 scripts/lib/pod-metrics.test.mjs
+scripts/lib/project-card.mjs
 scripts/lib/project-root.mjs
 scripts/lib/project-root.test.mjs
 scripts/lib/prose-brief.mjs
