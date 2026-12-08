@@ -3,11 +3,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { cmdNew, cmdPublish, fillTemplate, main, parseArgs, sealedEnv } from './artifact.mjs';
+import { cmdNew, cmdPublish, cmdPut, fillTemplate, main, parseArgs, sealedEnv } from './artifact.mjs';
 import { findChrome } from './lib/chrome.mjs';
 
 const g = (cwd, ...rest) => {
@@ -253,4 +261,145 @@ test('publish refuses a card that supersedes an id that does not exist (cross-re
   const o = sink();
   assert.equal(cmdPublish(parseArgs([a.id]), { root: proj, env, out: o, run: g, chrome: null }).code, 1);
   assert.match(o.errText, /supersedes '2026-01-01-ghost'/);
+});
+
+test("put: a built folder becomes the lineage's current version; unchanged is a no-op; a change supersedes (generators)", () => {
+  const { hub, remote, proj, env } = setup();
+  const now = new Date(2026, 11, 8, 10);
+  const build = join(proj, 'dist');
+  mkdirSync(join(build, 'img'), { recursive: true });
+  const VPm = '<meta name="viewport" content="width=device-width">';
+  writeFileSync(join(build, 'index.html'), `${VPm}<img src="img/a.png">v1`);
+  writeFileSync(join(build, 'img', 'a.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 255]));
+  writeFileSync(join(build, 'img', 'thumb.png'), 'a page image that happens to be called thumb');
+  writeFileSync(join(build, '.DS_Store'), 'x');
+  writeFileSync(join(proj, 'secret.txt'), 'outside the build');
+  symlinkSync(join(proj, 'secret.txt'), join(build, 'leak.txt'));
+  // An adopted snapshot already in the hub, tagged with the lineage: the first put supersedes it.
+  mkdirSync(join(hub, 'demo', '2026-12-01-proposal'), { recursive: true });
+  writeFileSync(join(hub, 'demo', '2026-12-01-proposal', 'index.html'), `${VPm}old`);
+  writeFileSync(
+    join(hub, 'demo', '2026-12-01-proposal', 'artifact.json'),
+    JSON.stringify({
+      schema: 'gf-artifact/1',
+      id: '2026-12-01-proposal',
+      title: 'Proposal',
+      kind: 'mockup',
+      status: 'current',
+      project: 'demo',
+      created: '2026-12-01',
+      entry: 'index.html',
+      summary: 's',
+      supersedes: [],
+      lineage: 'proposal',
+    })
+  );
+  g(hub, 'add', 'demo');
+  g(hub, 'commit', '-q', '-m', 'snapshot');
+  g(hub, 'push', '-q');
+  const put = (extra = []) =>
+    cmdPut(parseArgs(['mockup', 'Proposal', '--lineage', 'proposal', '--from', 'dist', ...extra]), {
+      root: proj,
+      env,
+      out: sink(),
+      now,
+      run: g,
+      ...okBrowser,
+    });
+  const first = put(['--tag', 'medianoche,client']);
+  assert.equal(first.code, 0);
+  const dir = join(hub, 'demo', first.id);
+  assert.deepEqual(
+    readFileSync(join(dir, 'img', 'a.png')),
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 255]),
+    'binary kept byte for byte'
+  );
+  assert.ok(!existsSync(join(dir, '.DS_Store')), 'dotfiles are not copied');
+  assert.ok(!existsSync(join(dir, 'leak.txt')), 'a symlink is never followed into the hub');
+  assert.ok(existsSync(join(dir, 'img', 'thumb.png')), 'only the TOP-level thumb/card names are reserved');
+  const card = JSON.parse(readFileSync(join(dir, 'artifact.json'), 'utf8'));
+  assert.deepEqual(card.supersedes, ['2026-12-01-proposal']);
+  assert.deepEqual(card.tags, ['medianoche', 'client', 'generated']);
+  const statusOf = (id) => JSON.parse(readFileSync(join(hub, 'demo', id, 'artifact.json'), 'utf8')).status;
+  assert.equal(statusOf('2026-12-01-proposal'), 'superseded');
+  const again = put();
+  assert.equal(again.unchanged, true);
+  assert.equal(again.id, first.id);
+  writeFileSync(join(build, 'index.html'), `${VPm}<img src="img/a.png">v2`);
+  const third = put();
+  assert.equal(third.code, 0);
+  assert.notEqual(third.id, first.id);
+  assert.equal(statusOf(first.id), 'superseded');
+  assert.equal(statusOf(third.id), 'current');
+  assert.match(g(remote, 'log', '-1', '--format=%s', 'main').stdout, /demo: Proposal \(artifact publish\)/);
+});
+
+test('put: a single file is its own entry; a missing --from, entry or lineage is a usage error', () => {
+  const { proj, env } = setup();
+  writeFileSync(join(proj, 'page.html'), '<meta name="viewport" content="width=device-width">one');
+  const o = sink();
+  const r = cmdPut(parseArgs(['report', 'One page', '--lineage', 'one', '--from', 'page.html']), {
+    root: proj,
+    env,
+    out: o,
+    run: g,
+    ...okBrowser,
+  });
+  assert.equal(r.code, 0, o.errText);
+  assert.equal(
+    cmdPut(parseArgs(['report', 'X', '--from', 'page.html']), { root: proj, env, out: sink(), run: g }).code,
+    2
+  );
+  assert.equal(
+    cmdPut(parseArgs(['report', 'X', '--lineage', 'x', '--from', 'nope']), {
+      root: proj,
+      env,
+      out: sink(),
+      run: g,
+    }).code,
+    2
+  );
+  assert.equal(
+    cmdPut(parseArgs(['report', 'X', '--lineage', 'x', '--from', 'page.html', '--entry', 'index.html']), {
+      root: proj,
+      env,
+      out: sink(),
+      run: g,
+    }).code,
+    2
+  );
+});
+
+test('put: a symlinked --from is refused; a version that fails its checks leaves no folder behind', () => {
+  const { hub, proj, env } = setup();
+  writeFileSync(join(proj, 'real.html'), '<meta name="viewport" content="width=device-width">ok');
+  symlinkSync(join(proj, 'real.html'), join(proj, 'link.html'));
+  const o = sink();
+  assert.equal(
+    cmdPut(parseArgs(['report', 'L', '--lineage', 'l', '--from', 'link.html']), {
+      root: proj,
+      env,
+      out: o,
+      run: g,
+    }).code,
+    2
+  );
+  assert.match(o.errText, /is a symlink/);
+  writeFileSync(
+    join(proj, 'bad.html'),
+    '<meta name="viewport" content="width=device-width">sk_live_ABCDEFGHIJKLMNOPQRSTUV'
+  );
+  mkdirSync(join(hub, 'demo'), { recursive: true });
+  const before = readdirSync(join(hub, 'demo')).length;
+  for (let i = 0; i < 2; i++) {
+    const r = cmdPut(parseArgs(['report', 'Bad', '--lineage', 'bad', '--from', 'bad.html']), {
+      root: proj,
+      env,
+      out: sink(),
+      run: g,
+      ...okBrowser,
+    });
+    assert.equal(r.code, 1);
+  }
+  assert.equal(readdirSync(join(hub, 'demo')).length, before, 'no draft folders left in the hub');
 });

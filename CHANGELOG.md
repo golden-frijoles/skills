@@ -7,6 +7,16 @@ newest heading are always the same number — `scripts/check-release.mjs` enforc
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-08
+
+### Added
+- `frijoles-kit artifact put <kind> "<title>" --lineage <key> --from <file|dir>`: for a project's own generators (a build
+  script, a data pipeline). It publishes the built file or folder to the artifacts hub as the newest version of the
+  lineage, superseding the current one, and does nothing when the content is unchanged. The generator keeps writing
+  where its own readers expect; the hub gets the copy people open. Binary files are copied byte for byte; dotfiles,
+  `node_modules` and symlinks are skipped (a symlinked `--from` is refused), and a version that fails its checks is
+  removed instead of left in the hub. `--entry`, `--summary`, `--epic` and `--tag a,b` as for `new`.
+
 ## [1.18.0] - 2026-12-08
 
 ### Added

@@ -4,6 +4,7 @@
 //   frijoles-kit artifact new <kind> "<title>" [--supersedes <id>] [--epic <slug>] [--summary "<one sentence>"]
 //   frijoles-kit artifact check [<id>…] [--all]      this project's artifacts (--all: the whole hub)
 //   frijoles-kit artifact publish <id|path> [--no-render] [--no-push]
+//   frijoles-kit artifact put <kind> "<title>" --lineage <key> --from <file|dir>   a generator's build, as a new version
 //   frijoles-kit artifact rule                        the line to put in this project's agent doc
 //   frijoles-kit artifact kinds                       the ten kinds and what each is for
 //
@@ -14,7 +15,16 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,6 +47,7 @@ export const TEMPLATES = join(HERE, 'artifact-templates');
 const USAGE = `usage: artifact new <kind> "<title>" [--supersedes <id>] [--epic <slug>] [--summary "<s>"]
        artifact check [<id>…] [--all]
        artifact publish <id|path> [--no-render] [--no-push]
+       artifact put <kind> "<title>" --lineage <key> --from <file|dir> [--entry <file>] [--summary "<s>"] [--epic <slug>] [--tag <t,…>]
        artifact rule | kinds`;
 
 /** Pure — split argv into positionals and --flags (a flag takes the next value unless it is a known boolean). */
@@ -356,7 +367,8 @@ export function publishGenerated(
   const dir = inPrivate ? join(projectDir(hub), '_private') : projectDir(hub);
   mkdirSync(dir, { recursive: true });
   const hash = createHash('sha256');
-  for (const name of Object.keys(files).sort()) hash.update(`${name}\0${files[name]}\0`);
+  // Byte-for-byte the same digest as hashing `${name}\0${content}\0` for strings, so earlier hashes stay valid.
+  for (const name of Object.keys(files).sort()) hash.update(`${name}\0`).update(files[name]).update('\0');
   const sha = hash.digest('hex');
   const cards = readdirSync(dir)
     .filter((d) => existsSync(join(dir, d, 'artifact.json')))
@@ -367,7 +379,10 @@ export function publishGenerated(
   const id = artifactId(localDate(now), title, new Set(readdirSync(dir)));
   const folder = join(dir, id);
   mkdirSync(folder);
-  for (const [name, content] of Object.entries(files)) writeFileSync(join(folder, name), content);
+  for (const [name, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, name)), { recursive: true });
+    writeFileSync(join(folder, name), content);
+  }
   const card = {
     ...newCard({
       id,
@@ -389,7 +404,103 @@ export function publishGenerated(
   };
   writeFileSync(join(folder, 'artifact.json'), serializeCard(card));
   const r = cmdPublish({ pos: [folder], flags: {} }, { root, env, out, now, run, ...deps });
+  // A version that failed its checks never reached git: remove it, so the next run does not stack up -2, -3 folders.
+  if (
+    r.code !== 0 &&
+    !r.sha &&
+    run(dir, ['ls-files', '--error-unmatch', '--', join(folder, 'artifact.json')]).status !== 0
+  )
+    rmSync(folder, { recursive: true, force: true });
   return { ...r, id };
+}
+
+const PUT_SKIP = new Set(['node_modules', '.git']); // at any depth
+const PUT_SKIP_TOP = new Set(['artifact.json', 'thumb.png', 'thumb.webp']); // the card's own names, top level only
+
+/** Read `from` (a file, or a folder walked recursively) into { relPath: Buffer }. Dotfiles, node_modules and symlinks are skipped. */
+export function readFrom(from) {
+  const files = {};
+  const st = lstatSync(from);
+  if (st.isSymbolicLink())
+    throw new Error(`--from ${from} is a symlink; point it at the real file or folder`);
+  if (st.isFile()) {
+    files[basename(from)] = readFileSync(from);
+    return files;
+  }
+  const walk = (dir, prefix) => {
+    for (const name of readdirSync(dir).sort()) {
+      if (name.startsWith('.') || PUT_SKIP.has(name) || (prefix === '' && PUT_SKIP_TOP.has(name))) continue;
+      const p = join(dir, name);
+      const st = lstatSync(p); // never follow a symlink: it could pull a file from anywhere on disk into the hub
+      if (st.isSymbolicLink()) continue;
+      if (st.isDirectory()) walk(p, `${prefix}${name}/`);
+      else if (st.isFile()) files[`${prefix}${name}`] = readFileSync(p);
+    }
+  };
+  walk(from, '');
+  return files;
+}
+
+/**
+ * `artifact put`: for a project's own generators (a build script, a pipeline). Publishes the built file or folder as
+ * the newest version of `--lineage`: a new folder that supersedes the current one, or nothing at all when the content
+ * is unchanged. The generator keeps writing where its own readers expect; the hub gets the copy people look at.
+ */
+export function cmdPut({ pos, flags }, deps) {
+  const { root, env, out } = deps;
+  const [kind, ...titleParts] = pos;
+  const title = titleParts.join(' ').trim();
+  const lineage = typeof flags.lineage === 'string' ? flags.lineage.trim() : '';
+  if (!kind || !title || !lineage || typeof flags.from !== 'string') {
+    out.err(`${USAGE}\n`);
+    return { code: 2 };
+  }
+  if (!KINDS.includes(kind)) {
+    out.err(`unknown kind '${kind}'. The ten: ${KINDS.join(', ')}\n`);
+    return { code: 2 };
+  }
+  const from = resolve(root, flags.from);
+  if (!existsSync(from)) {
+    out.err(`✗ --from ${flags.from}: no such file or folder\n`);
+    return { code: 2 };
+  }
+  let files;
+  try {
+    files = readFrom(from);
+  } catch (e) {
+    out.err(`✗ ${e.message}\n`);
+    return { code: 2 };
+  }
+  const entry = flags.entry ?? (statSync(from).isFile() ? basename(from) : 'index.html');
+  if (!(entry in files)) {
+    out.err(`✗ the entry '${entry}' is not among the files from ${flags.from} (pass --entry)\n`);
+    return { code: 2 };
+  }
+  const hub = hubOrAsk({ root, env, out });
+  if (!hub) return { code: hub === false ? 1 : 7 };
+  const tags =
+    typeof flags.tag === 'string'
+      ? flags.tag
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      : [];
+  const r = publishGenerated(
+    {
+      hub,
+      kind,
+      title,
+      lineage,
+      files,
+      entry,
+      summary: flags.summary ?? `${title}.`,
+      epic: flags.epic ?? null,
+      tags,
+    },
+    deps
+  );
+  if (r.unchanged) out.log(`unchanged: ${r.id}\n`);
+  return r;
 }
 
 export function main(argv, deps = {}) {
@@ -405,6 +516,7 @@ export function main(argv, deps = {}) {
   if (sub === 'new') return cmdNew(args, { ...deps, root, env, out });
   if (sub === 'check') return cmdCheck(args, { ...deps, root, env, out });
   if (sub === 'publish') return cmdPublish(args, { ...deps, root, env, out });
+  if (sub === 'put') return cmdPut(args, { ...deps, root, env, out });
   if (sub === 'kinds') {
     for (const k of KINDS) out.log(`${k.padEnd(10)} ${KIND_NOTES[k]}\n`);
     return { code: 0 };
