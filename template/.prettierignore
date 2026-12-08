@@ -1,4 +1,6 @@
 # >>> golden-frijoles rails (written by frijoles-kit init; edit outside this block) >>>
+scripts/add.mjs
+scripts/add.test.mjs
 scripts/agy-doctor.mjs
 scripts/agy-doctor.test.mjs
 scripts/artifact-templates/brand.html
@@ -110,6 +112,7 @@ scripts/lib/maturity-lens.mjs
 scripts/lib/maturity-lens.test.mjs
 scripts/lib/model-prices.mjs
 scripts/lib/model-prices.test.mjs
+scripts/lib/modules.mjs
 scripts/lib/notification-text.mjs
 scripts/lib/pmo-benchmarks.mjs
 scripts/lib/pmo-benchmarks.test.mjs
@@ -172,6 +175,7 @@ scripts/lib/wip.test.mjs
 scripts/lib/work-branch.mjs
 scripts/live-smoke.mjs
 scripts/live-smoke.test.mjs
+scripts/menu.mjs
 scripts/merge-report.mjs
 scripts/merge-report.test.mjs
 scripts/notify-setup.mjs

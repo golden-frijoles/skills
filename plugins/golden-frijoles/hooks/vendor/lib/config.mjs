@@ -31,6 +31,7 @@ export const CONFIG_FILENAME = 'golden-frijoles.config.json';
 
 export const SECTIONS = Object.freeze([
   'project',
+  'menu',
   'board',
   'verify',
   'roadmap',

@@ -152,6 +152,20 @@ export const REGISTRY = Object.freeze([
   },
   // ── Artifacts (artifacts-in-the-kit D3): where everything an agent makes for a person to look at goes (rule #7) ──
   {
+    key: 'menu.recipe',
+    module: 'Build',
+    askWhen: 'never-yet', // written by `frijoles-kit add --recipe`; setup proposes the recipe, it is never asked bare
+    default: null,
+    question: 'Which recipe does this project follow (weekend, site, campaign, ops, game, product)?',
+  },
+  {
+    key: 'menu.modules',
+    module: 'Build',
+    askWhen: 'never-yet', // written by `frijoles-kit add`: the modules this project ordered from the menu
+    default: null,
+    question: 'Which modules has this project ordered? (frijoles-kit menu lists them; frijoles-kit add records them.)',
+  },
+  {
     key: 'artifacts.hub',
     module: 'Build',
     askWhen: 'first-artifact',

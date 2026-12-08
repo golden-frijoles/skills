@@ -7,6 +7,20 @@ newest heading are always the same number — `scripts/check-release.mjs` enforc
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-08
+
+### Added
+- **The menu (menu-and-recipes).** The framework as modules an agent orders: base (`card`, `agent-doc`, `artifacts`),
+  plan (`plan-lite`, `plan-epics`, `board`), think (`strategy`, `decisions`, `docs-product`), learn (`retros`,
+  `learnings`, `handoff`) and measure/operate/assure (`tally`, `engine`, `tenant`, `smoke`, `review`, `report`).
+  `frijoles-kit add <module…>` writes a module's files (never overwriting), runs its kit command (`card init`, `init`,
+  `artifact rule`) or names the skill that does its work, links what it wrote from AGENTS.md, and records the order in
+  golden-frijoles.config.json (`menu.modules`). `add --recipe weekend|site|campaign|ops|game|product` orders the base plus
+  a set menu (`menu.recipe`). `frijoles-kit menu` lists the menu and what this repo ordered; `menu doctor` names a module
+  whose files are missing or that AGENTS.md never links. `add plan-epics` on a plan-lite repo writes the Roadmap
+  skeleton and turns each slice in `Roadmap/SLICES.md` into a raw seed, leaving a pointer behind.
+- Setup proposes a recipe.
+
 ## [1.20.0] - 2026-12-08
 
 ### Added
